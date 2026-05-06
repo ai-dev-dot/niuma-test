@@ -1,0 +1,1 @@
+实现一个 TypeScript 函数 add，接受两个 number 类型参数，返回它们的和（number 类型）。
