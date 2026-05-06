@@ -1,158 +1,42 @@
 {
-  "task_id": "d7765aea",
+  "task_id": "71699f93",
   "nodes": [
     {
-      "node_id": "task_store",
-      "name": "任务数据存储",
+      "node_id": "math_adder",
+      "name": "加法运算",
       "signature": {
         "language": "typescript",
-        "function_name": "createTaskStore",
+        "function_name": "createAdder",
         "params": [],
         "return_type": "object",
         "allowed_imports": [],
         "methods": [
           {
-            "name": "addTask",
+            "name": "add",
             "params": [
               {
-                "name": "name",
-                "type": "string"
+                "name": "a",
+                "type": "number"
               },
               {
-                "name": "fn",
-                "type": "Function"
-              },
-              {
-                "name": "delay_ms",
+                "name": "b",
                 "type": "number"
               }
             ],
-            "return_type": "void"
-          },
-          {
-            "name": "cancelTask",
-            "params": [
-              {
-                "name": "name",
-                "type": "string"
-              }
-            ],
-            "return_type": "boolean"
-          },
-          {
-            "name": "getPendingTasks",
-            "params": [],
-            "return_type": "string[]"
-          },
-          {
-            "name": "getNextTask",
-            "params": [],
-            "return_type": "object|null"
-          },
-          {
-            "name": "removeTask",
-            "params": [
-              {
-                "name": "name",
-                "type": "string"
-              }
-            ],
-            "return_type": "boolean"
+            "return_type": "number"
           }
         ]
       },
       "contract": {
         "preconditions": [],
         "postconditions": [
-          "addTask 添加新任务，若同名任务已存在则覆盖（旧任务被移除）",
-          "cancelTask 取消指定名称的任务，返回是否成功取消",
-          "getPendingTasks 返回所有待执行任务的名称（顺序无关）",
-          "getNextTask 返回最早到期的任务信息 {name, fn, dueTime}，队列为空时返回 null",
-          "removeTask 移除指定名称的任务，返回是否成功"
+          "add(a, b) 返回 a 与 b 的和"
         ],
-        "invariants": [
-          "存储内部按到期时间排序",
-          "每个任务有唯一名称，重复名称时后来的覆盖之前的"
-        ]
+        "invariants": []
       },
-      "test_skeleton": "import { createTaskStore } from './task_store';\n\ntest('store basic operations', () => {\n  const store = createTaskStore();\n  store.addTask('a', () => {}, 100);\n  store.addTask('b', () => {}, 50);\n  expect(store.getPendingTasks()).toContain('a');\n  expect(store.getPendingTasks()).toContain('b');\n  const next = store.getNextTask();\n  expect(next.name).toBe('b');\n  store.cancelTask('b');\n  expect(store.getNextTask().name).toBe('a');\n  expect(store.getPendingTasks()).toEqual(['a']);\n});",
+      "test_skeleton": "test('adds two numbers', () => { const adder = createAdder(); expect(adder.add(1, 2)).toBe(3); expect(adder.add(-1, 1)).toBe(0); expect(adder.add(0, 0)).toBe(0); });",
       "max_iterations": 10,
       "dependencies": []
-    },
-    {
-      "node_id": "task_scheduler",
-      "name": "调度器",
-      "signature": {
-        "language": "typescript",
-        "function_name": "createScheduler",
-        "params": [
-          {
-            "name": "store",
-            "type": "object"
-          }
-        ],
-        "return_type": "object",
-        "allowed_imports": [],
-        "methods": [
-          {
-            "name": "addTask",
-            "params": [
-              {
-                "name": "name",
-                "type": "string"
-              },
-              {
-                "name": "fn",
-                "type": "Function"
-              },
-              {
-                "name": "delay_ms",
-                "type": "number"
-              }
-            ],
-            "return_type": "void"
-          },
-          {
-            "name": "cancelTask",
-            "params": [
-              {
-                "name": "name",
-                "type": "string"
-              }
-            ],
-            "return_type": "boolean"
-          },
-          {
-            "name": "getPendingTasks",
-            "params": [],
-            "return_type": "string[]"
-          },
-          {
-            "name": "start",
-            "params": [],
-            "return_type": "void"
-          }
-        ]
-      },
-      "contract": {
-        "preconditions": [
-          "store 必须实现 addTask, cancelTask, getPendingTasks, getNextTask, removeTask 方法"
-        ],
-        "postconditions": [
-          "start 启动调度循环，此后添加的任务也会被自动调度",
-          "任务到期时执行其 fn，并从存储中移除",
-          "多次调用 start 不会产生额外效果"
-        ],
-        "invariants": [
-          "调度器内部维护一个定时器，始终指向当前最早到期任务",
-          "当存储内容变化（添加/取消）时，定时器会被重新计算"
-        ]
-      },
-      "test_skeleton": "import { createTaskStore } from './task_store';\nimport { createScheduler } from './task_scheduler';\n\ntest('scheduler integration', (done) => {\n  const results: string[] = [];\n  const store = createTaskStore();\n  const scheduler = createScheduler(store);\n  \n  scheduler.addTask('t1', () => results.push('t1'), 80);\n  scheduler.addTask('t2', () => results.push('t2'), 40);\n  scheduler.start();\n  \n  scheduler.addTask('t3', () => results.push('t3'), 60);\n  scheduler.cancelTask('t1');\n  \n  setTimeout(() => {\n    // t2 在 40ms，t3 在 60ms，t1 被取消\n    expect(results).toEqual(['t2', 't3']);\n    expect(scheduler.getPendingTasks()).toEqual([]);\n    done();\n  }, 150);\n});",
-      "max_iterations": 10,
-      "dependencies": [
-        "task_store"
-      ]
     }
   ]
 }
