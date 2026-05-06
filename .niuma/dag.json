@@ -1,40 +1,36 @@
 {
-  "task_id": "71699f93",
+  "task_id": "5be9b736",
   "nodes": [
     {
-      "node_id": "math_adder",
-      "name": "加法运算",
+      "node_id": "add_function",
+      "name": "加法函数",
       "signature": {
         "language": "typescript",
-        "function_name": "createAdder",
-        "params": [],
-        "return_type": "object",
-        "allowed_imports": [],
-        "methods": [
+        "function_name": "add",
+        "params": [
           {
-            "name": "add",
-            "params": [
-              {
-                "name": "a",
-                "type": "number"
-              },
-              {
-                "name": "b",
-                "type": "number"
-              }
-            ],
-            "return_type": "number"
+            "name": "a",
+            "type": "number"
+          },
+          {
+            "name": "b",
+            "type": "number"
           }
-        ]
+        ],
+        "return_type": "number",
+        "allowed_imports": [],
+        "methods": []
       },
       "contract": {
         "preconditions": [],
         "postconditions": [
-          "add(a, b) 返回 a 与 b 的和"
+          "返回 a 与 b 的和"
         ],
-        "invariants": []
+        "invariants": [
+          "返回值等于 a + b"
+        ]
       },
-      "test_skeleton": "test('adds two numbers', () => { const adder = createAdder(); expect(adder.add(1, 2)).toBe(3); expect(adder.add(-1, 1)).toBe(0); expect(adder.add(0, 0)).toBe(0); });",
+      "test_skeleton": "test('adds two numbers', () => { expect(add(1, 2)).toBe(3); expect(add(-1, 5)).toBe(4); expect(add(0, 0)).toBe(0); });",
       "max_iterations": 10,
       "dependencies": []
     }
