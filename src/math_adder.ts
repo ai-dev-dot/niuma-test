@@ -9,3 +9,5 @@ function createAdder(): Adder {
     }
   };
 }
+
+export { createAdder, Adder };
