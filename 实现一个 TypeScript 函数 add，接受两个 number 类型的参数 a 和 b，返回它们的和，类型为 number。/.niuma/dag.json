@@ -1,0 +1,92 @@
+{
+  "task_id": "71c1d745",
+  "nodes": [
+    {
+      "node_id": "file_lister",
+      "name": "目录列表获取",
+      "signature": {
+        "language": "python",
+        "function_name": "list_directory",
+        "params": [
+          {
+            "name": "path",
+            "type": "str"
+          }
+        ],
+        "return_type": "list",
+        "allowed_imports": [
+          "os"
+        ],
+        "methods": [
+          {
+            "name": "list_directory",
+            "params": [
+              {
+                "name": "path",
+                "type": "str"
+              }
+            ],
+            "return_type": "list"
+          }
+        ]
+      },
+      "contract": {
+        "preconditions": [
+          "path 是存在的目录路径"
+        ],
+        "postconditions": [
+          "返回目录下所有文件和子目录名称的列表"
+        ],
+        "invariants": [
+          "不修改文件系统",
+          "结果列表不包含 '.' 和 '..'"
+        ]
+      },
+      "test_skeleton": "import os, tempfile\n\ndef test_list_directory():\n    with tempfile.TemporaryDirectory() as tmp:\n        open(os.path.join(tmp, 'a.txt'), 'w').close()\n        os.mkdir(os.path.join(tmp, 'sub'))\n        result = list_directory(tmp)\n        assert 'a.txt' in result\n        assert 'sub' in result\n        assert len(result) == 2\n\ntest_list_directory()\nprint('PASS')",
+      "max_iterations": 10,
+      "dependencies": []
+    },
+    {
+      "node_id": "output_formatter",
+      "name": "输出格式化",
+      "signature": {
+        "language": "python",
+        "function_name": "format_file_list",
+        "params": [
+          {
+            "name": "file_list",
+            "type": "list"
+          }
+        ],
+        "return_type": "str",
+        "allowed_imports": [],
+        "methods": [
+          {
+            "name": "format_file_list",
+            "params": [
+              {
+                "name": "file_list",
+                "type": "list"
+              }
+            ],
+            "return_type": "str"
+          }
+        ]
+      },
+      "contract": {
+        "preconditions": [
+          "file_list 为字符串列表"
+        ],
+        "postconditions": [
+          "返回以换行符分隔的文件名，并添加序号"
+        ],
+        "invariants": [
+          "输入列表不变"
+        ]
+      },
+      "test_skeleton": "def test_format():\n    result = format_file_list(['a.txt', 'b.py'])\n    lines = result.split('\\n')\n    assert '1. a.txt' in lines\n    assert '2. b.py' in lines\n\ntest_format()\nprint('PASS')",
+      "max_iterations": 10,
+      "dependencies": []
+    }
+  ]
+}
