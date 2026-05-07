@@ -1,50 +1,113 @@
 {
-  "task_id": "cd9869ee",
+  "task_id": "17d2ceb4",
   "nodes": [
     {
       "node_id": "csv_parser",
-      "name": "CSV解析和转换",
+      "name": "CSV解析器",
       "signature": {
         "language": "python",
-        "function_name": "parse_csv_to_json",
+        "function_name": "parse_csv",
         "params": [
           {
-            "name": "csv_content",
+            "name": "filepath",
             "type": "str"
           }
         ],
-        "return_type": "list",
+        "return_type": "tuple[list[str], list[list[str]]]",
         "allowed_imports": [
-          "csv",
-          "io"
+          "csv"
         ],
-        "methods": []
+        "methods": [
+          {
+            "name": "parse",
+            "params": [
+              {
+                "name": "filepath",
+                "type": "str"
+              }
+            ],
+            "return_type": "tuple[list[str], list[list[str]]]"
+          }
+        ]
       },
       "contract": {
         "preconditions": [
-          "csv_content must be a non-empty string with at least one header line",
-          "valid CSV format"
+          "filepath 指向一个存在的 CSV 文件",
+          "CSV 文件第一行为列名，后续均为数据行"
         ],
         "postconditions": [
-          "returns a list of dictionaries, each representing a row",
-          "keys are header names in original order",
-          "all values are strings"
+          "返回元组 (headers, rows)，其中 headers 是第一行拆分得到的字符串列表",
+          "rows 是后续数据行拆分出的列表的列表，每行列数与 headers 一致",
+          "正确解析双引号转义字段（引号内逗号不视为分隔符，双引号转义为单个引号）"
         ],
         "invariants": [
-          "does not modify input",
-          "header row determines keys"
+          "不修改原文件",
+          "headers 的数量与 rows 中每一行的元素数量相同"
         ]
       },
-      "test_skeleton": "import unittest\nfrom csv_parser import parse_csv_to_json\n\nclass TestCSVParser(unittest.TestCase):\n    def test_basic(self):\n        csv_content = \"name,age,city\\nAlice,30,NYC\\nBob,25,LA\"\n        result = parse_csv_to_json(csv_content)\n        expected = [\n            {\"name\": \"Alice\", \"age\": \"30\", \"city\": \"NYC\"},\n            {\"name\": \"Bob\", \"age\": \"25\", \"city\": \"LA\"}\n        ]\n        self.assertEqual(result, expected)\n\nif __name__ == '__main__':\n    unittest.main()",
+      "test_skeleton": "import unittest\nimport io\nimport sys\nimport csv\n\ndef parse_csv(filepath):\n    # 函数体由实现者提供，此处仅为签名\n    raise NotImplementedError\n\nclass TestCSVParser(unittest.TestCase):\n    def setUp(self):\n        self.sample = 'name,age,city\\nAlice,30,\"New York\"\\nBob,25,\"Los Angeles, CA\"\\nCharlie,35,Chicago\\n'\n        self.filepath = 'test_sample.csv'\n        with open(self.filepath, 'w') as f:\n            f.write(self.sample)\n    \n    def tearDown(self):\n        import os\n        os.remove(self.filepath)\n    \n    def test_parse(self):\n        headers, rows = parse_csv(self.filepath)\n        self.assertEqual(headers, ['name', 'age', 'city'])\n        self.assertEqual(rows, [\n            ['Alice', '30', 'New York'],\n            ['Bob', '25', 'Los Angeles, CA'],\n            ['Charlie', '35', 'Chicago']\n        ])\n\nif __name__ == '__main__':\n    unittest.main()",
       "max_iterations": 10,
       "dependencies": []
     },
     {
-      "node_id": "file_handler",
-      "name": "文件读写和命令行交互",
+      "node_id": "csv_converter",
+      "name": "CSV到JSON转换器",
       "signature": {
         "language": "python",
-        "function_name": "convert_csv_to_json_file",
+        "function_name": "convert_csv_to_json",
+        "params": [
+          {
+            "name": "headers",
+            "type": "list[str]"
+          },
+          {
+            "name": "rows",
+            "type": "list[list[str]]"
+          }
+        ],
+        "return_type": "list[dict]",
+        "allowed_imports": [],
+        "methods": [
+          {
+            "name": "convert",
+            "params": [
+              {
+                "name": "headers",
+                "type": "list[str]"
+              },
+              {
+                "name": "rows",
+                "type": "list[list[str]]"
+              }
+            ],
+            "return_type": "list[dict]"
+          }
+        ]
+      },
+      "contract": {
+        "preconditions": [
+          "headers 为非空字符串列表",
+          "rows 为二维字符串列表，每个子列表长度与 headers 一致"
+        ],
+        "postconditions": [
+          "返回列表长度与 rows 中数据行数相同",
+          "每个元素是一个 dict，其键为 headers 的对应元素，值为对应行的字符串",
+          "原始 headers 和 rows 不被修改"
+        ],
+        "invariants": [
+          "输出为与输入行数相等长度的字典列表"
+        ]
+      },
+      "test_skeleton": "import unittest\n\ndef convert_csv_to_json(headers, rows):\n    raise NotImplementedError\n\nclass TestConverter(unittest.TestCase):\n    def test_convert(self):\n        headers = ['name', 'age']\n        rows = [['Alice', '30'], ['Bob', '25']]\n        result = convert_csv_to_json(headers, rows)\n        expected = [\n            {'name': 'Alice', 'age': '30'},\n            {'name': 'Bob', 'age': '25'}\n        ]\n        self.assertEqual(result, expected)\n\nif __name__ == '__main__':\n    unittest.main()",
+      "max_iterations": 10,
+      "dependencies": []
+    },
+    {
+      "node_id": "cli_app",
+      "name": "命令行接口与文件I/O",
+      "signature": {
+        "language": "python",
+        "function_name": "process_csv_file",
         "params": [
           {
             "name": "input_path",
@@ -57,28 +120,45 @@
         ],
         "return_type": "None",
         "allowed_imports": [
-          "json",
-          "sys"
+          "sys",
+          "json"
         ],
-        "methods": []
+        "methods": [
+          {
+            "name": "run",
+            "params": [
+              {
+                "name": "input_path",
+                "type": "str"
+              },
+              {
+                "name": "output_path",
+                "type": "str"
+              }
+            ],
+            "return_type": "None"
+          }
+        ]
       },
       "contract": {
         "preconditions": [
-          "input_path points to an existing CSV file",
-          "output_path is writable"
+          "input_path 指向存在的 CSV 文件",
+          "output_path 指向可写入的文件路径（若文件存在将覆盖）"
         ],
         "postconditions": [
-          "a JSON file is created at output_path",
-          "the JSON file contains an array of objects with header keys and string values"
+          "从 input_path 读取 CSV 并成功写入 JSON 至 output_path",
+          "遇到文件不存在、CSV格式异常时打印错误信息到 stderr 并以非零状态退出",
+          "正常完成时打印成功信息（可选）"
         ],
         "invariants": [
-          "input file is not modified"
+          "不改变除输出文件之外的任何系统状态"
         ]
       },
-      "test_skeleton": "import unittest\nimport tempfile\nimport os\nimport json\nfrom file_handler import convert_csv_to_json_file\n\nclass TestFileHandler(unittest.TestCase):\n    def test_conversion(self):\n        with tempfile.NamedTemporaryFile(mode='w', suffix='.csv', delete=False) as csv_file:\n            csv_file.write(\"name,age\\nAlice,30\\nBob,25\")\n            csv_path = csv_file.name\n        with tempfile.NamedTemporaryFile(suffix='.json', delete=False) as json_file:\n            json_path = json_file.name\n        try:\n            convert_csv_to_json_file(csv_path, json_path)\n            with open(json_path, 'r') as f:\n                data = json.load(f)\n            expected = [\n                {\"name\": \"Alice\", \"age\": \"30\"},\n                {\"name\": \"Bob\", \"age\": \"25\"}\n            ]\n            self.assertEqual(data, expected)\n        finally:\n            os.unlink(csv_path)\n            os.unlink(json_path)\n\nif __name__ == '__main__':\n    unittest.main()",
+      "test_skeleton": "import unittest\nimport os\nimport sys\nimport json\n\ndef parse_csv(path):\n    # 假设已实现并可用，此处模拟\n    if path == 'input.csv':\n        return (['name','age'],[['Alice','30'],['Bob','25']])\n    raise FileNotFoundError\n\ndef convert_csv_to_json(headers, rows):\n    return [dict(zip(headers, r)) for r in rows]\n\ndef process_csv_file(input_path, output_path):\n    # 该函数会调用 parse_csv 和 convert_csv_to_json，此测试将包装实际导入\n    raise NotImplementedError\n\nclass TestCLI(unittest.TestCase):\n    def setUp(self):\n        self.test_input = 'test_in.csv'\n        self.test_output = 'test_out.json'\n        with open(self.test_input, 'w') as f:\n            f.write('name,age\\nAlice,30\\nBob,25\\n')\n    \n    def tearDown(self):\n        for f in [self.test_input, self.test_output]:\n            if os.path.exists(f):\n                os.remove(f)\n    \n    def test_process(self):\n        process_csv_file(self.test_input, self.test_output)\n        self.assertTrue(os.path.exists(self.test_output))\n        with open(self.test_output) as f:\n            data = json.load(f)\n        self.assertEqual(data, [\n            {'name': 'Alice', 'age': '30'},\n            {'name': 'Bob', 'age': '25'}\n        ])\n\nif __name__ == '__main__':\n    unittest.main()",
       "max_iterations": 10,
       "dependencies": [
-        "csv_parser"
+        "csv_parser",
+        "csv_converter"
       ]
     }
   ]
