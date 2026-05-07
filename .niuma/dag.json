@@ -1,19 +1,19 @@
 {
-  "task_id": "71d07270",
+  "task_id": "640b019d",
   "nodes": [
     {
-      "node_id": "parse_csv",
-      "name": "CSV文件解析器",
+      "node_id": "csv_parser",
+      "name": "CSV解析器",
       "signature": {
         "language": "python",
-        "function_name": "parse_csv_file",
+        "function_name": "parse_csv",
         "params": [
           {
-            "name": "file_path",
+            "name": "filepath",
             "type": "str"
           }
         ],
-        "return_type": "Dict[str, List]",
+        "return_type": "Tuple[List[str], List[List[str]]]",
         "allowed_imports": [
           "csv"
         ],
@@ -21,26 +21,27 @@
       },
       "contract": {
         "preconditions": [
-          "file_path 指向一个存在的CSV文件",
-          "CSV文件第一行为列名，后续行为数据行"
+          "Input CSV file exists.",
+          "First line contains column headers separated by commas."
         ],
         "postconditions": [
-          "返回一个字典，包含 'headers' 键（列表，列名作为字符串）和 'rows' 键（列表的列表，每个子列表为一行字符串字段）"
+          "Returns a tuple (headers, rows) where headers is a list of strings and rows is a list of lists of strings.",
+          "All values remain as strings without type conversion."
         ],
         "invariants": [
-          "输出的 'headers' 长度与 'rows' 中每行的长度一致"
+          "Number of columns in each row matches number of headers (rows missing fields are padded with empty strings)."
         ]
       },
-      "test_skeleton": "import os, tempfile, csv\nfrom parse_csv import parse_csv_file\n\ndef test_parse_csv_file():\n    # 创建临时CSV文件\n    content = 'name,age,city\\n\"Alice\",30,\"New York\"\\nBob,25,Los Angeles'\n    with tempfile.NamedTemporaryFile(mode='w', delete=False, suffix='.csv') as f:\n        f.write(content)\n        tmp_name = f.name\n    result = parse_csv_file(tmp_name)\n    os.unlink(tmp_name)\n    assert result['headers'] == ['name', 'age', 'city']\n    assert len(result['rows']) == 2\n    assert result['rows'][0] == ['Alice', '30', 'New York']\n    assert result['rows'][1] == ['Bob', '25', 'Los Angeles']\n    print('parse_csv_file tests passed')\n\nif __name__ == '__main__':\n    test_parse_csv_file()\n    print('ALL TESTS PASSED')\n",
+      "test_skeleton": "import unittest\nimport tempfile\nimport os\nimport csv_parser\n\nclass TestCsvParser(unittest.TestCase):\n    def test_parse_csv(self):\n        with tempfile.NamedTemporaryFile(mode='w', delete=False, suffix='.csv') as f:\n            f.write(\"name,age\\nAlice,30\\n\")\n            temp_path = f.name\n        try:\n            headers, rows = csv_parser.parse_csv(temp_path)\n            self.assertEqual(headers, [\"name\", \"age\"])\n            self.assertEqual(rows, [[\"Alice\", \"30\"]])\n        finally:\n            os.unlink(temp_path)\n\nif __name__ == '__main__':\n    unittest.main()",
       "max_iterations": 5,
       "dependencies": []
     },
     {
-      "node_id": "convert_csv_to_dicts",
-      "name": "CSV行转字典列表",
+      "node_id": "json_writer",
+      "name": "JSON写入器",
       "signature": {
         "language": "python",
-        "function_name": "convert_to_dicts",
+        "function_name": "write_json",
         "params": [
           {
             "name": "headers",
@@ -49,43 +50,9 @@
           {
             "name": "rows",
             "type": "List[List[str]]"
-          }
-        ],
-        "return_type": "List[Dict[str, str]]",
-        "allowed_imports": [],
-        "methods": []
-      },
-      "contract": {
-        "preconditions": [
-          "headers 与 rows 中每个子列表的长度相同",
-          "所有值均为字符串"
-        ],
-        "postconditions": [
-          "返回一个列表，每个元素是一个字典，键为 headers 中的列名，值为 rows 中对应行的字符串"
-        ],
-        "invariants": [
-          "不修改输入参数",
-          "输出列表长度与 rows 长度相同",
-          "所有字典的键集合与 headers 集合一致"
-        ]
-      },
-      "test_skeleton": "from convert_csv_to_dicts import convert_to_dicts\n\ndef test_convert_to_dicts():\n    headers = ['name', 'age']\n    rows = [['Alice', '30'], ['Bob', '25']]\n    result = convert_to_dicts(headers, rows)\n    assert len(result) == 2\n    assert result[0] == {'name': 'Alice', 'age': '30'}\n    assert result[1] == {'name': 'Bob', 'age': '25'}\n    # 确保值未被转换为数字\n    assert isinstance(result[0]['age'], str)\n    print('convert_to_dicts tests passed')\n\nif __name__ == '__main__':\n    test_convert_to_dicts()\n    print('ALL TESTS PASSED')\n",
-      "max_iterations": 5,
-      "dependencies": []
-    },
-    {
-      "node_id": "write_json_file",
-      "name": "JSON文件写入器",
-      "signature": {
-        "language": "python",
-        "function_name": "write_json_file",
-        "params": [
-          {
-            "name": "data",
-            "type": "List[Dict[str, str]]"
           },
           {
-            "name": "file_path",
+            "name": "output_path",
             "type": "str"
           }
         ],
@@ -97,29 +64,33 @@
       },
       "contract": {
         "preconditions": [
-          "data 是一个可序列化为 JSON 的字典列表",
-          "file_path 是一个可写的文件路径"
+          "headers is a list of strings.",
+          "rows is a list of lists of strings with the same length as headers.",
+          "output_path is a valid writable file path."
         ],
         "postconditions": [
-          "文件 file_path 被创建并包含 JSON 数组，数组元素与 data 中的字典一一对应",
-          "值保持为字符串类型（JSON 中为字符串）"
+          "A JSON file is created at output_path containing an array of objects.",
+          "Each object corresponds to a row and maps header names to row values."
         ],
-        "invariants": [
-          "不修改输入 data"
-        ]
+        "invariants": []
       },
-      "test_skeleton": "import json, os, tempfile\nfrom write_json_file import write_json_file\n\ndef test_write_json_file():\n    data = [{'name': 'Alice', 'age': '30'}]\n    with tempfile.NamedTemporaryFile(delete=False, suffix='.json') as f:\n        tmp_path = f.name\n    write_json_file(data, tmp_path)\n    with open(tmp_path, 'r') as f:\n        loaded = json.load(f)\n    os.unlink(tmp_path)\n    assert loaded == data\n    assert isinstance(loaded[0]['age'], str)\n    print('write_json_file tests passed')\n\nif __name__ == '__main__':\n    test_write_json_file()\n    print('ALL TESTS PASSED')\n",
+      "test_skeleton": "import unittest\nimport tempfile\nimport os\nimport json\nimport json_writer\n\nclass TestJsonWriter(unittest.TestCase):\n    def test_write_json(self):\n        headers = [\"name\", \"age\"]\n        rows = [[\"Alice\", \"30\"], [\"Bob\", \"25\"]]\n        with tempfile.NamedTemporaryFile(delete=False, suffix='.json') as f:\n            temp_path = f.name\n        try:\n            json_writer.write_json(headers, rows, temp_path)\n            with open(temp_path, 'r') as f:\n                data = json.load(f)\n            expected = [{\"name\": \"Alice\", \"age\": \"30\"}, {\"name\": \"Bob\", \"age\": \"25\"}]\n            self.assertEqual(data, expected)\n        finally:\n            os.unlink(temp_path)\n\nif __name__ == '__main__':\n    unittest.main()",
       "max_iterations": 5,
       "dependencies": []
     },
     {
-      "node_id": "main_tool",
-      "name": "命令行入口",
+      "node_id": "cli",
+      "name": "命令行接口",
       "signature": {
         "language": "python",
         "function_name": "main",
-        "params": [],
-        "return_type": "None",
+        "params": [
+          {
+            "name": "args",
+            "type": "List[str]"
+          }
+        ],
+        "return_type": "int",
         "allowed_imports": [
           "sys"
         ],
@@ -127,22 +98,22 @@
       },
       "contract": {
         "preconditions": [
-          "sys.argv[1] 是输入 CSV 文件路径",
-          "sys.argv[2] 是输出 JSON 文件路径"
+          "args is a list of strings with at least 3 elements (program name, input CSV path, output JSON path).",
+          "The input CSV file exists and is valid.",
+          "The output JSON file path is writable."
         ],
         "postconditions": [
-          "读取 CSV 文件，将其转换为 JSON 格式并写入到输出文件"
+          "CSV file is read and parsed into records.",
+          "Records are written as a JSON array of objects to the output file.",
+          "Returns exit code 0 on success, non-zero on failure."
         ],
-        "invariants": [
-          "不修改输入文件"
-        ]
+        "invariants": []
       },
-      "test_skeleton": "import sys, os, tempfile, json\nfrom parse_csv import parse_csv_file\nfrom convert_csv_to_dicts import convert_to_dicts\nfrom write_json_file import write_json_file\nfrom main_tool import main\n\ndef test_main():\n    # 创建临时输入CSV\n    csv_content = 'name,age\\nAlice,30\\nBob,25'\n    with tempfile.NamedTemporaryFile(mode='w', delete=False, suffix='.csv') as f:\n        f.write(csv_content)\n        input_path = f.name\n    # 创建输出路径\n    output_fd, output_path = tempfile.mkstemp(suffix='.json')\n    os.close(output_fd)\n    # 模拟命令行参数\n    sys.argv = ['tool.py', input_path, output_path]\n    main()\n    # 验证输出\n    with open(output_path, 'r') as f:\n        result = json.load(f)\n    os.unlink(input_path)\n    os.unlink(output_path)\n    expected = [{'name': 'Alice', 'age': '30'}, {'name': 'Bob', 'age': '25'}]\n    assert result == expected\n    print('main tool tests passed')\n\nif __name__ == '__main__':\n    test_main()\n    print('ALL TESTS PASSED')\n",
+      "test_skeleton": "import unittest\nimport tempfile\nimport os\nimport json\nimport cli\n\nclass TestCli(unittest.TestCase):\n    def test_main_success(self):\n        with tempfile.NamedTemporaryFile(mode='w', delete=False, suffix='.csv') as input_f:\n            input_f.write(\"name,age\\nAlice,30\\n\")\n            input_path = input_f.name\n        with tempfile.NamedTemporaryFile(delete=False, suffix='.json') as output_f:\n            output_path = output_f.name\n        args = [\"dummy_prog\", input_path, output_path]\n        try:\n            exit_code = cli.main(args)\n            self.assertEqual(exit_code, 0)\n            with open(output_path, 'r') as f:\n                data = json.load(f)\n            self.assertEqual(data, [{\"name\": \"Alice\", \"age\": \"30\"}])\n        finally:\n            if os.path.exists(input_path):\n                os.unlink(input_path)\n            if os.path.exists(output_path):\n                os.unlink(output_path)\n\n    def test_main_missing_args(self):\n        args = [\"dummy_prog\"]\n        exit_code = cli.main(args)\n        self.assertNotEqual(exit_code, 0)\n\nif __name__ == '__main__':\n    unittest.main()",
       "max_iterations": 5,
       "dependencies": [
-        "parse_csv",
-        "convert_csv_to_dicts",
-        "write_json_file"
+        "csv_parser",
+        "json_writer"
       ]
     }
   ]
