@@ -1,0 +1,1 @@
+实现命令行工具，将CSV文件转换为JSON文件。输入：CSV文件路径（第一行为列名），输出：JSON文件路径。输出JSON结构为数组，每个元素为对象，列名作为键，所有值保持为字符串。命令行为：python tool.py input.csv output.json
